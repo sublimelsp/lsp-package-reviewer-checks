@@ -9,7 +9,8 @@ Additional [st_package_reviewer](https://github.com/kaste/st_package_reviewer) c
 
 - `LspCheckSettingsMenu` (replaces `CheckSettingsMenuEntry`) - `LSP-*` packages must have a
   `Preferences > Package Settings > LSP > Servers > <package>` menu entry that opens `<package>.sublime-settings`
-  with `edit_settings`. Other packages fall back to the stock check.
+  with `edit_settings`. The entry can also be a submenu containing such an item. Other packages fall back to the
+  stock check.
 - `LspCheckSettingsFile` - the `<package>.sublime-settings` file of `LSP-*` packages must not specify `enabled` unless
   it is `false`, nor `initialization_options` or `settings` unless they include any keys, nor `schemes` set to the
   default `["file"]`. Deprecated `ClientConfig` keys (`initializationOptions`, `ignore_server_trigger_chars`) are

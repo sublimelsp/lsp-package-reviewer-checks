@@ -12,6 +12,14 @@ def lsp_menu(caption: str, command: str = "edit_settings", base_file: str | None
     entry: dict[str, Any] = {"caption": caption, "command": command}
     if base_file is not None:
         entry["args"] = {"base_file": base_file}
+    return lsp_servers_menu(entry)
+
+
+def lsp_submenu(caption: str, *items: dict[str, Any]) -> list[dict[str, Any]]:
+    return lsp_servers_menu({"caption": caption, "children": list(items)})
+
+
+def lsp_servers_menu(entry: dict[str, Any]) -> list[dict[str, Any]]:
     return [{
         "id": "preferences",
         "children": [{
@@ -80,6 +88,40 @@ def test_wrong_command(tmp_path: Path) -> None:
 @pytest.mark.parametrize("base_file", [None, "${packages}/LSP-foo/Other.sublime-settings"])
 def test_wrong_base_file(tmp_path: Path, base_file: str | None) -> None:
     make_package(tmp_path, "LSP-foo", lsp_menu("LSP-foo", base_file=base_file))
+    [warning] = run(tmp_path, "LSP-foo")
+    assert "'base_file' set to '${packages}/LSP-foo/LSP-foo.sublime-settings'" in warning
+
+
+SETTINGS_ITEM = {
+    "caption": "Settings",
+    "command": "edit_settings",
+    "args": {"base_file": "${packages}/LSP-foo/LSP-foo.sublime-settings"},
+}
+KEY_BINDINGS_ITEM = {
+    "caption": "Key Bindings",
+    "command": "edit_settings",
+    "args": {"base_file": "${packages}/LSP-foo/Default.sublime-keymap"},
+}
+
+
+@pytest.mark.parametrize("items", [
+    [SETTINGS_ITEM, KEY_BINDINGS_ITEM],
+    [KEY_BINDINGS_ITEM, {"caption": "-"}, SETTINGS_ITEM],
+])
+def test_valid_submenu(tmp_path: Path, items: list[dict[str, Any]]) -> None:
+    make_package(tmp_path, "LSP-foo", lsp_submenu("LSP-foo", *items))
+    assert run(tmp_path, "LSP-foo") == []
+
+
+@pytest.mark.parametrize("items", [[], [{"caption": "Settings", "command": "open_file"}]])
+def test_submenu_without_edit_settings(tmp_path: Path, items: list[dict[str, Any]]) -> None:
+    make_package(tmp_path, "LSP-foo", lsp_submenu("LSP-foo", *items))
+    [warning] = run(tmp_path, "LSP-foo")
+    assert "'edit_settings' command" in warning
+
+
+def test_submenu_without_settings_item(tmp_path: Path) -> None:
+    make_package(tmp_path, "LSP-foo", lsp_submenu("LSP-foo", KEY_BINDINGS_ITEM))
     [warning] = run(tmp_path, "LSP-foo")
     assert "'base_file' set to '${packages}/LSP-foo/LSP-foo.sublime-settings'" in warning
 

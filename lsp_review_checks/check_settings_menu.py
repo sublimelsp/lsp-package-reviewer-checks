@@ -48,16 +48,23 @@ class LspCheckSettingsMenu(CheckSettingsMenuEntry):
                           f"(menu ids: {', '.join(LSP_SERVERS_MENU_PATH)})")
                 return
 
-            if entry.get("command") != "edit_settings":
+            # The entry is either a command itself or a submenu, for example with "Settings" and "Key Bindings" items.
+            items = _children(entry) if "children" in entry else [entry]
+            base_files = [_base_file(item) for item in items if item.get("command") == "edit_settings"]
+            if not base_files:
                 self.warn(f"The {self.package_name!r} settings menu entry should use the 'edit_settings' command")
                 return
 
             expected_base_file = f"${{packages}}/{self.package_name}/{settings_name}"
-            args = entry.get("args")
-            base_file = args.get("base_file") if isinstance(args, dict) else None
-            if base_file != expected_base_file:
+            if expected_base_file not in base_files:
+                found = ", ".join(repr(base_file) for base_file in base_files)
                 self.warn(f"The {self.package_name!r} settings menu entry should have 'base_file' set to "
-                          f"{expected_base_file!r}, found {base_file!r}")
+                          f"{expected_base_file!r}, found {found}")
+
+
+def _base_file(item: dict[str, JsonValue]) -> JsonValue:
+    args = item.get("args")
+    return args.get("base_file") if isinstance(args, dict) else None
 
 
 def _children(node: JsonValue) -> list[dict[str, JsonValue]]:
